@@ -30,14 +30,14 @@ npm_run() {
 service_health() {
   local port=8786 path=health
   if [[ "$1" == n8n ]]; then
-    port=5679 path=healthz
+    port=5679 path="${2:-healthz/readiness}"
   fi
   curl -fsS --max-time 1 "http://127.0.0.1:$port/$path" >/dev/null 2>&1
 }
 
 start_service() {
   local service="$1"
-  if service_health "$service"; then
+  if service_health "$service" healthz; then
     return
   fi
   "$python_bin" - "$root" "$service" <<'PY'
