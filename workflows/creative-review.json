@@ -1,0 +1,89 @@
+{
+  "id": "LingshuCreativeReview",
+  "name": "灵枢 · 复刻成片人工验收",
+  "active": false,
+  "nodes": [
+    {
+      "id": "8b5b3730-b78d-55af-a9ad-61ff5205b82d",
+      "name": "提交成片人工结论",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "creative/review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "b8cca07b-4746-5504-b1fd-d938d28492a3"
+    },
+    {
+      "id": "9e627df8-285b-5287-b0b2-ac363dee86fa",
+      "name": "记录人工结论",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/review",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "10f70c61-a799-50bd-af60-b0405545b4b5",
+      "name": "返回验收结果",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "提交成片人工结论": {
+      "main": [
+        [
+          {
+            "node": "记录人工结论",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "记录人工结论": {
+      "main": [
+        [
+          {
+            "node": "返回验收结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}

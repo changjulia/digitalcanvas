@@ -1,0 +1,165 @@
+{
+  "id": "LingshuCreativeAnalyze",
+  "name": "灵枢 · Codex 原片拆解",
+  "active": false,
+  "nodes": [
+    {
+      "id": "dbce1a11-172a-5d55-abae-c7e386991bf8",
+      "name": "Codex 主 Agent 接收原片",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "creative/analyze",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "21c39c4d-867a-50d7-a276-d6fcabb5f53f"
+    },
+    {
+      "id": "26dfab08-d774-5f81-ad76-9a39a68df15a",
+      "name": "原片接入 Sub Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/create",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "32a233f0-0b85-55f8-bb3d-8afed66392b6",
+      "name": "返回项目身份",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    },
+    {
+      "id": "f4141b2b-ee4c-587e-8ff2-6d569b617597",
+      "name": "需要拆解原片",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ba87ebf0-9541-5a74-8e92-736054a64559",
+              "leftValue": "={{ Boolean($json.execute) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a205b7e1-b712-500a-8d78-0be8bb03fd9f",
+      "name": "拆解与角色场景 Sub Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/analyze",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Codex 主 Agent 接收原片": {
+      "main": [
+        [
+          {
+            "node": "原片接入 Sub Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "原片接入 Sub Agent": {
+      "main": [
+        [
+          {
+            "node": "返回项目身份",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "返回项目身份": {
+      "main": [
+        [
+          {
+            "node": "需要拆解原片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "需要拆解原片": {
+      "main": [
+        [
+          {
+            "node": "拆解与角色场景 Sub Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}

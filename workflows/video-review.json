@@ -1,0 +1,89 @@
+{
+  "id": "LingshuVideoReview",
+  "name": "灵枢 · 人工质检与导出",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a0f735d1-bf7a-5e60-87f6-2bae575e5042",
+      "name": "门户提交人工结论",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "video-sop/review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "02a0a56e-6c9c-5729-b257-77e82e6d29c8"
+    },
+    {
+      "id": "2a0a7636-af4c-5439-88e5-59eb5fa767d7",
+      "name": "11 保存人工质检结论",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/review",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "221f2c4e-b990-536c-8cee-370f29ee564c",
+      "name": "返回审核结果",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "门户提交人工结论": {
+      "main": [
+        [
+          {
+            "node": "11 保存人工质检结论",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 保存人工质检结论": {
+      "main": [
+        [
+          {
+            "node": "返回审核结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}

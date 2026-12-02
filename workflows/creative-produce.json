@@ -1,0 +1,350 @@
+{
+  "id": "LingshuCreativeProduce",
+  "name": "灵枢 · Codex 逐镜生成与合成",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0f99a07b-ae90-52c3-9d44-91346a11192e",
+      "name": "Codex 主 Agent 发起生成",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "creative/produce",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "3a287c6c-7b97-5e2c-b0b2-d517d7e38c20"
+    },
+    {
+      "id": "a34dc4bd-8eb5-5274-be8b-75d66db8a175",
+      "name": "冻结新稿和角色场景",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/start",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "422eac03-ab5d-5c01-92a6-0b6bd6b01574",
+      "name": "返回执行身份",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    },
+    {
+      "id": "85a8f0e4-dcdc-527b-a860-73db511b9c52",
+      "name": "可以启动本轮生成",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "281bd3a7-20a8-50e3-ae2e-5d7c3f7448b4",
+              "leftValue": "={{ Boolean($json.execute) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c993986a-3344-5419-bbab-93ac9cc1c28c",
+      "name": "配音 Sub Agent 并发准备",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/voice",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId}) }}"
+      }
+    },
+    {
+      "id": "65d48f1f-9c21-5029-be8b-106d71141aff",
+      "name": "Seedance Sub Agent 推进当前镜头",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/advance",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId}) }}"
+      }
+    },
+    {
+      "id": "ee693e31-1b71-53f7-85d9-5b516253c4b6",
+      "name": "任务可以继续",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "96b3db3a-e9e1-5580-a5fe-657c14a3a517",
+              "leftValue": "={{ !$json.terminal }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "72482782-fc7a-519b-ade6-18f88c48087b",
+      "name": "镜头及配音均已就绪",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1a7ab64-a660-55f4-ae20-60e0ea60ab0f",
+              "leftValue": "={{ Boolean($json.readyToCompose) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1ef7d22c-c9b0-589f-a437-fd02146ee81c",
+      "name": "合成 Sub Agent 按时间轴拼接",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/creative/compose",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId}) }}"
+      }
+    },
+    {
+      "id": "7a06d11d-5633-5c3a-b360-b8fc1f06f384",
+      "name": "等待当前镜头或配音",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        260
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 8,
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Codex 主 Agent 发起生成": {
+      "main": [
+        [
+          {
+            "node": "冻结新稿和角色场景",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "冻结新稿和角色场景": {
+      "main": [
+        [
+          {
+            "node": "返回执行身份",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "返回执行身份": {
+      "main": [
+        [
+          {
+            "node": "可以启动本轮生成",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "可以启动本轮生成": {
+      "main": [
+        [
+          {
+            "node": "配音 Sub Agent 并发准备",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配音 Sub Agent 并发准备": {
+      "main": [
+        [
+          {
+            "node": "Seedance Sub Agent 推进当前镜头",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seedance Sub Agent 推进当前镜头": {
+      "main": [
+        [
+          {
+            "node": "任务可以继续",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "任务可以继续": {
+      "main": [
+        [
+          {
+            "node": "镜头及配音均已就绪",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "镜头及配音均已就绪": {
+      "main": [
+        [
+          {
+            "node": "合成 Sub Agent 按时间轴拼接",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "等待当前镜头或配音",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "等待当前镜头或配音": {
+      "main": [
+        [
+          {
+            "node": "Seedance Sub Agent 推进当前镜头",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}

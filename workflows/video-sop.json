@@ -1,0 +1,494 @@
+{
+  "id": "LingshuVideoSop1",
+  "name": "灵枢 · 短剧带货创作 SOP",
+  "active": false,
+  "nodes": [
+    {
+      "id": "22a1988d-e840-5310-9911-de26b1a23568",
+      "name": "门户发起",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "video-sop/start",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "622379c0-ffeb-53b5-93a5-b17663e994f5"
+    },
+    {
+      "id": "5cf301dd-67d9-5ce6-9ae1-1993e9a6f25f",
+      "name": "手动调试",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f64bc8c3-88bf-5eb8-96dc-9fb16cda88f8",
+      "name": "载入原创带货样例",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8786/internal/demo",
+        "options": {
+          "timeout": 200000
+        }
+      }
+    },
+    {
+      "id": "752a8098-4323-5802-af78-a9206469f841",
+      "name": "01 创建任务并冻结参考",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/create",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body ?? $json) }}"
+      }
+    },
+    {
+      "id": "822ae3f3-2960-591c-bf66-4acd49abff4c",
+      "name": "返回任务身份",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      }
+    },
+    {
+      "id": "1200d76a-c5c9-5725-a1bf-c1f9175760fd",
+      "name": "已创建任务",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has-task-id",
+              "leftValue": "={{ Boolean($json.taskId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c924c3e-7146-5fcf-a23e-6a75a1128e9b",
+      "name": "02 对标分析",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/reference-analysis",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "511a7b39-7408-5d00-adb9-b9ad48a3825f",
+      "name": "03 绑定参考证据",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1460,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/source-binding",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "7227395b-1d11-5157-90f1-3c1e6c171307",
+      "name": "04A 脚本拆解",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/script-breakdown",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "f0292ac6-e8ad-5d28-9008-079bdf541b6b",
+      "name": "04B 新稿与分镜合同",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/content-contract",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "e8870cbb-ec42-55a0-8fe9-4e73415a8c93",
+      "name": "05 匹配授权视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/asset-supply",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "fdef8528-854a-555a-a967-3cb32b01bc93",
+      "name": "06 物化视频并冻结计划",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/materialize",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "442ec6f5-15ae-5e4a-bf97-069fb7c9274b",
+      "name": "07 制作准入",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1460,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/production-admission",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "cb24587a-7651-54f5-a01a-62fcf58ca844",
+      "name": "08 预算与操作身份",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/budget",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "e576b21b-3f61-531d-85de-2c531b0096da",
+      "name": "09 配音、字幕与时间线",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/voice-captions",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    },
+    {
+      "id": "e3dcdce1-6909-58e3-b762-dd8558d068a8",
+      "name": "10 渲染成片并待人工质检",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8786/internal/stages/render",
+        "options": {
+          "timeout": 200000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({taskId: $json.taskId, runId: $json.runId, jobId: $json.jobId}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "门户发起": {
+      "main": [
+        [
+          {
+            "node": "01 创建任务并冻结参考",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 创建任务并冻结参考": {
+      "main": [
+        [
+          {
+            "node": "返回任务身份",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "返回任务身份": {
+      "main": [
+        [
+          {
+            "node": "已创建任务",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "已创建任务": {
+      "main": [
+        [
+          {
+            "node": "02 对标分析",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 对标分析": {
+      "main": [
+        [
+          {
+            "node": "03 绑定参考证据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 绑定参考证据": {
+      "main": [
+        [
+          {
+            "node": "04A 脚本拆解",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04A 脚本拆解": {
+      "main": [
+        [
+          {
+            "node": "04B 新稿与分镜合同",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04B 新稿与分镜合同": {
+      "main": [
+        [
+          {
+            "node": "05 匹配授权视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 匹配授权视频": {
+      "main": [
+        [
+          {
+            "node": "06 物化视频并冻结计划",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 物化视频并冻结计划": {
+      "main": [
+        [
+          {
+            "node": "07 制作准入",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 制作准入": {
+      "main": [
+        [
+          {
+            "node": "08 预算与操作身份",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 预算与操作身份": {
+      "main": [
+        [
+          {
+            "node": "09 配音、字幕与时间线",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 配音、字幕与时间线": {
+      "main": [
+        [
+          {
+            "node": "10 渲染成片并待人工质检",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "手动调试": {
+      "main": [
+        [
+          {
+            "node": "载入原创带货样例",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "载入原创带货样例": {
+      "main": [
+        [
+          {
+            "node": "01 创建任务并冻结参考",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}

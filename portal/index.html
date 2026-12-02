@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>灵枢 · 视频创作画布</title>
+  <link rel="stylesheet" href="/canvas.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/canvas.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#graph">跳到画布</a>
+  <aside class="sidebar">
+    <div class="brand"><span class="mark" aria-hidden="true">◈</span><div><strong>灵枢</strong><small>视频创作工作台</small></div></div>
+    <button id="new-job" class="nav-current" type="button"><span aria-hidden="true">＋</span> 新建创作</button>
+    <section class="history" id="project-history" aria-labelledby="history-title">
+      <h2 id="history-title">最近创作</h2>
+      <ul id="history-list"><li class="empty">暂无创作记录</li></ul>
+    </section>
+    <div class="sidebar-foot"><span aria-hidden="true">●</span> 本地工作区</div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <span>创作工作台 <span class="top-divider">/</span> <strong>短剧带货 SOP</strong></span>
+      <div class="top-actions">
+        <button type="button" id="history-toggle" aria-controls="project-history" aria-expanded="false">最近创作</button>
+        <a href="http://127.0.0.1:5679" target="_blank" rel="noopener">打开 n8n</a>
+      </div>
+    </header>
+    <header class="page-heading">
+      <div><h1>短剧带货画布</h1><p id="project-context">新建创作</p></div>
+      <div class="heading-actions">
+        <button class="button secondary" id="start-analysis" type="button">拆解对标</button>
+        <button class="button primary" id="start-production" type="button">生成新片</button>
+      </div>
+    </header>
+    <div class="studio" id="studio">
+      <section class="canvas-panel" aria-label="短剧带货无限画布">
+        <div class="canvas-head">
+          <div><h2><span class="agent-indicator" aria-hidden="true"></span>主 Agent · Codex</h2><p>统筹拆解、改稿、Seedance 逐镜生成与时间轴合成</p></div>
+          <span id="status-badge" class="badge">未开始</span>
+        </div>
+        <output id="form-status" class="canvas-message" role="status"></output>
+        <div id="graph" tabindex="-1" aria-label="流程画布"></div>
+      </section>
+      <aside class="card inspector" id="inspector" hidden aria-labelledby="inspector-title">
+        <div class="card-title">
+          <div><small id="inspector-step" class="subtle"></small><h2 id="inspector-title"></h2></div>
+          <button type="button" class="close-panel" id="close-panel" aria-label="关闭节点详情">×</button>
+        </div>
+        <div class="inspector-scroll">
+          <section class="card-body node-panel" data-panel="0" hidden>
+            <form id="reference-form" class="fields" novalidate>
+              <label>原片链接<input id="reference-url" inputmode="url" type="text" autocomplete="off" placeholder="粘贴对标视频链接"></label>
+              <label class="upload" id="reference-label">
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <span><strong id="reference-name">上传本地原片</strong><small id="reference-description">可上传 MP4、MOV、WebM 或 MKV</small></span>
+                <input id="reference-file" type="file" accept="video/*,.mkv">
+              </label>
+              <button class="button primary" type="submit">拆解对标</button>
+            </form>
+            <div id="source-media" class="panel-stack"></div>
+          </section>
+
+          <section class="card-body node-panel" data-panel="1" hidden>
+            <p class="panel-copy" id="analysis-status">原片接入后会按镜头拆解，每段最多 5 秒。</p>
+            <video id="analysis-video" class="panel-video" controls playsinline preload="metadata" aria-label="原片时间轴" hidden></video>
+            <div id="analysis-shots" class="panel-stack"></div>
+            <div class="panel-toolbar">
+              <button class="button secondary compact" id="save-analysis" type="button" hidden>保存拆解</button>
+              <button class="button secondary compact" id="continue-draft" type="button" hidden>继续带货改稿</button>
+            </div>
+          </section>
+
+          <section class="card-body node-panel" data-panel="2" hidden>
+            <div id="draft-dialogues" class="panel-stack"></div>
+            <form id="draft-form" class="fields" novalidate>
+              <label>商品名称<input id="product" type="text" maxlength="120" placeholder="填写带货商品"></label>
+              <label>商品参考图<input id="product-image" type="file" accept="image/jpeg,image/png"></label>
+              <div id="product-image-preview" class="panel-stack"></div>
+              <label>核心卖点<textarea id="selling-points" rows="3" placeholder="每行写一个卖点"></textarea></label>
+              <label>剧情与口播调整<textarea id="story-notes" rows="4" placeholder="说说想保留的剧情、需要改的台词，以及商品怎样出现"></textarea></label>
+              <button class="button primary" id="create-draft" type="submit">生成新稿</button>
+            </form>
+            <button class="button secondary compact panel-action" id="manual-draft" type="button" hidden>手工编排分镜</button>
+          </section>
+
+          <section class="card-body node-panel" data-panel="3" hidden>
+            <div id="asset-preview" class="panel-stack"></div>
+          </section>
+
+          <section class="card-body node-panel" data-panel="4" hidden>
+            <p class="panel-copy" id="shot-plan-mode"></p>
+            <div id="shot-plan" class="panel-stack"></div>
+          </section>
+
+          <section class="card-body node-panel" data-panel="5" hidden>
+            <p class="panel-copy">Codex 逐镜直接调用 Seedance。每个镜头独立保存，完成后进入时间轴合成。</p>
+            <div id="generation-shots" class="panel-stack"></div>
+            <div id="first-shot-review" class="panel-stack" hidden>
+              <p class="panel-copy">第一镜已返回。确认后才会提交后续分镜。</p>
+              <button class="button primary compact" id="approve-first-shot" type="button">首镜通过，继续生成</button>
+            </div>
+          </section>
+
+          <section class="card-body node-panel" data-panel="6" hidden>
+            <p class="panel-copy">短剧旁白可用年轻自然的中性声线。开头语气轻，反应处留半拍，商品句放松说。</p>
+            <label class="voice-picker">配音方式<select id="voice-choice">
+              <option value="seedance_native">Seedance 原生对白</option>
+              <option value="volc:zh_female_vv_uranus_bigtts">豆包语音 · 自然女声</option>
+              <option value="local">本地系统音色 · 调试</option>
+            </select></label>
+            <label class="voice-picker">画面生成方式<select id="video-mode">
+              <option value="first_frame" hidden>首镜锁定原片首帧</option>
+              <option value="audio_reference" selected>角色与场景参考 · 口播驱动</option>
+            </select></label>
+            <div id="audio-summary" class="panel-stack"></div>
+            <section id="voice-library" class="panel-stack" aria-label="本地音色资产" hidden>
+              <h3>本地音色资产</h3>
+              <div id="voice-assets" class="panel-stack"></div>
+            </section>
+            <p class="panel-copy">合成 Agent 按分镜顺序拼接，依据对白时长对齐字幕。</p>
+          </section>
+
+          <section class="card-body node-panel" data-panel="7" hidden>
+            <p id="review-status" class="panel-copy">成片完成后，在这里预览并给出人工质检结论。</p>
+            <video id="preview" class="panel-video" controls playsinline preload="metadata" aria-label="成片预览" hidden></video>
+            <div id="review-controls" class="panel-stack" hidden>
+              <label>人工质检意见<textarea id="review-note" rows="2" maxlength="500" placeholder="退回时填写原因"></textarea></label>
+              <div class="review-actions"><button class="button secondary compact" id="reject" type="button">退回</button><button class="button primary compact" id="accept" type="button">通过质检</button></div>
+            </div>
+            <button class="button secondary compact panel-action" id="revise-rejected" type="button" hidden>返回改稿</button>
+            <div id="exports" class="exports" hidden></div>
+          </section>
+        </div>
+        <div class="inspector-nav"><button class="button secondary compact" id="previous-node" type="button">上一步</button><button class="button secondary compact" id="next-node" type="button">下一步</button></div>
+      </aside>
+    </div>
+    <dialog id="production-dialog" aria-labelledby="production-title">
+      <form id="production-form" class="fields">
+        <h2 id="production-title">生成新片</h2>
+        <p id="production-summary" class="panel-copy"></p>
+        <label class="check"><input id="first-shot-only" type="checkbox"><span>先生成第一镜，确认后再继续</span></label>
+        <label class="check"><input id="production-authorized" type="checkbox" required><span id="production-asset-consent">确认这些参考素材可用于本次生成。</span></label>
+        <div class="review-actions">
+          <button class="button secondary compact" type="button" id="cancel-production">取消</button>
+          <button class="button primary compact" type="submit">提交逐镜生成</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
